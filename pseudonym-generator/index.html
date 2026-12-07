@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Datenschutz: Diese Richtlinie verbietet der Seite jede Netzwerkverbindung (fetch, XHR, WebSocket, Formular-Versand)
+     und das Nachladen externer Skripte, Schriften, Bilder oder Styles. Alles läuft lokal im Browser. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pseudonym-Generator · Tools</title>
+<style>
+  :root{
+    color-scheme:dark;
+    --bg:#0e1116; --card:#161a22; --ink:#e7eaf0; --muted:#97a1b0; --line:#262d39; --field:#0f1319; --field-line:#38414f;
+    --accent:#6aa5ff; --primary:#3f7fe0; --primary-hover:#2f6fd0; --primary-ink:#ffffff; --soft:#152034; --soft-line:#26395a;
+    --warn:#f2b84b; --warn-bg:#2a2110; --warn-line:#4a3a17; --danger:#ff8a80; --danger-line:#5a2a2e; --th:#1c212b; --row:#222833; --dim:#66707e;
+  }
+  /* Heller Modus (Standard ist dunkel; Schalter oben rechts, Wahl gilt für alle Tools) */
+  :root[data-theme="light"]{
+    color-scheme:light;
+    --bg:#f4f6fa; --card:#ffffff; --ink:#1a1f29; --muted:#5b6574; --line:#dfe4ec; --field:#ffffff; --field-line:#c5cdd9;
+    --accent:#2f6fd0; --primary:#2f6fd0; --primary-hover:#2558a8; --primary-ink:#ffffff; --soft:#eaf1fd; --soft-line:#c4d6f5;
+    --warn:#7a5200; --warn-bg:#fff6e0; --warn-line:#f0d79a; --danger:#c0362c; --danger-line:#f0b9b4; --th:#eef1f6; --row:#e6eaf0; --dim:#8a93a0;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  code{background:var(--field);border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:.88em}
+  a{color:var(--accent)}
+  main{max-width:880px;margin:0 auto;padding:18px 18px 60px}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+  .back,.theme-toggle{font:inherit;font-size:13px;font-weight:400;color:var(--muted);text-decoration:none;background:transparent;border:1px solid var(--field-line);border-radius:999px;padding:6px 12px;white-space:nowrap;cursor:pointer}
+  .back:hover,.theme-toggle:hover:not(:disabled){color:var(--ink);border-color:var(--accent)}
+  h1{font-size:1.7rem;margin:0 0 4px}
+  h2{font-size:1.15rem;margin:0 0 14px;display:flex;align-items:center;gap:10px}
+  .sub{margin:0 0 18px;color:var(--muted)}
+  .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--primary);color:var(--primary-ink);font-size:.95rem}
+  .privacy{background:var(--soft);border:1px solid var(--soft-line);border-radius:12px;padding:14px 16px;margin-bottom:18px;font-size:.95rem}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px}
+  .hidden{display:none!important}
+  .drop{display:block;border:2px dashed var(--field-line);border-radius:10px;padding:26px;text-align:center;cursor:pointer;transition:.15s}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--soft)}
+  .drop input{display:none}
+  .drop small{display:block;color:var(--muted);margin-top:6px}
+  .info{color:var(--muted);font-size:.93rem;margin:10px 0 0}
+  .small{color:var(--muted);font-size:.88rem}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-bottom:12px}
+  @media (max-width:640px){.grid2{grid-template-columns:1fr}}
+  label{display:flex;flex-direction:column;gap:4px;font-size:.92rem;font-weight:600}
+  label.check{flex-direction:row;align-items:center;gap:8px;font-weight:500}
+  input[type=text],input:not([type]),select,textarea{font:inherit;font-weight:400;padding:8px 10px;border:1px solid var(--field-line);border-radius:8px;background:var(--field);color:var(--ink);width:100%}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+  textarea{resize:vertical}
+  button{font:inherit;font-weight:600;padding:9px 15px;border-radius:8px;border:1px solid var(--field-line);background:var(--card);color:var(--ink);cursor:pointer}
+  button:hover:not(:disabled){border-color:var(--accent)}
+  button.primary{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+  button.primary:hover:not(:disabled){background:var(--primary-hover);border-color:var(--primary-hover)}
+  button.danger{color:var(--danger);border-color:var(--danger-line)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  .actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+  .warn{background:var(--warn-bg);color:var(--warn);border:1px solid var(--warn-line);border-radius:8px;padding:10px 12px;font-size:.9rem;margin:10px 0}
+  .tablewrap{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin-top:12px}
+  table{border-collapse:collapse;width:100%;font-size:.92rem}
+  th,td{padding:6px 10px;border-bottom:1px solid var(--row);text-align:left;white-space:nowrap}
+  th{position:sticky;top:0;background:var(--th)}
+  td.code{font-family:"Courier New",Courier,monospace;font-weight:700;letter-spacing:.08em}
+  td.muted{color:var(--dim)}
+  footer{color:var(--muted);font-size:.82rem;text-align:center;margin-top:26px}
+
+  /* Druckansicht: 6 Zettel pro A4-Seite */
+  #printArea{display:none}
+  @media print{
+    @page{size:A4;margin:10mm}
+    :root{color-scheme:light}
+    body{background:#fff;color:#000}
+    main{display:none!important}
+    #printArea{display:block}
+    .sheet{width:190mm;height:276mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr);
+           border-top:1px dashed #888;border-left:1px dashed #888;break-after:page;page-break-after:always}
+    .sheet:last-child{break-after:auto;page-break-after:auto}
+    .slip{border-right:1px dashed #888;border-bottom:1px dashed #888;padding:9mm 6mm 6mm;display:flex;flex-direction:column;align-items:center;text-align:center;overflow:hidden}
+    .slip .t{font-size:9.5pt;color:#555;min-height:12pt}
+    .slip .n{font-size:15pt;font-weight:700;margin-top:6mm}
+    .slip .l{font-size:9pt;color:#555;margin-top:5mm}
+    .slip .c{font-family:"Courier New",Courier,monospace;font-weight:700;font-size:26pt;letter-spacing:.12em;background:#efefef;border:1px solid #bbb;padding:2mm 6mm;margin-top:2mm}
+    .slip .h{font-size:8pt;color:#555;margin-top:auto}
+  }
+</style>
+<script>
+/* Hell/Dunkel-Schalter: Kopie von ../assets/theme.js (die CSP dieser Seite erlaubt nur eingebettete Skripte).
+   Standard dunkel, Wahl gespeichert unter "tools-theme" und gültig für alle Tools. */
+(function(){
+  var KEY="tools-theme", root=document.documentElement;
+  function gespeichert(){try{return localStorage.getItem(KEY)==="light"?"light":"dark";}catch(e){return "dark";}}
+  function beschriften(){
+    var hell=root.getAttribute("data-theme")==="light", k=document.querySelectorAll("[data-theme-toggle]");
+    for(var i=0;i<k.length;i++){k[i].textContent=hell?"☾ Dunkel":"☀ Hell";k[i].title=hell?"Zum dunklen Modus wechseln":"Zum hellen Modus wechseln";k[i].setAttribute("aria-label",k[i].title);}
+  }
+  function setzen(m,speichern){root.setAttribute("data-theme",m);if(speichern){try{localStorage.setItem(KEY,m);}catch(e){}}beschriften();}
+  setzen(gespeichert(),false);
+  document.addEventListener("DOMContentLoaded",function(){
+    beschriften();
+    document.addEventListener("click",function(ev){var b=ev.target.closest?ev.target.closest("[data-theme-toggle]"):null;if(b)setzen(root.getAttribute("data-theme")==="light"?"dark":"light",true);});
+  });
+  window.addEventListener("storage",function(ev){if(ev.key===KEY)setzen(gespeichert(),false);});
+})();
+</script>
+</head>
+<body>
+<main>
+  <nav class="topbar">
+    <a class="back" href="../">← Alle Tools</a>
+    <button type="button" class="theme-toggle" data-theme-toggle>☀ Hell</button>
+  </nav>
+  <h1>Pseudonym-Generator</h1>
+  <p class="sub">Zufällige Kenncodes für Schülerinnen und Schüler, z.&nbsp;B. vor der KI-gestützten Auswertung von Klausuren.</p>
+
+  <section class="privacy">
+    <strong>Alles bleibt auf deinem Gerät.</strong> Die CSV-Datei wird nur in diesem Browser-Tab verarbeitet und nirgendwohin übertragen.
+    Die Seite lädt keine externen Skripte, Schriften oder Tracker. Eine Content-Security-Policy verbietet ihr außerdem technisch jede Netzwerkverbindung.
+    Wenn du den Tab schließt, sind alle Daten weg. Tipp: Es funktioniert auch offline (Seite laden, Netz trennen, Datei öffnen).
+  </section>
+
+  <section class="card" id="step1">
+    <h2><span class="num">1</span> CSV-Datei laden</h2>
+    <label class="drop" id="drop">
+      <input type="file" id="file" accept=".csv,.txt,text/csv,text/plain">
+      <span><b>Datei auswählen</b> oder hierher ziehen</span>
+      <small>Spalten wie „Vorname“ und „Nachname“ werden automatisch erkannt, ebenso Trennzeichen (; , Tab) und Zeichenkodierung (UTF-8, Windows-1252, UTF-16).</small>
+    </label>
+    <p id="fileInfo" class="info"></p>
+  </section>
+
+  <section class="card hidden" id="step2">
+    <h2><span class="num">2</span> Spalten zuordnen</h2>
+    <label class="check"><input type="checkbox" id="hasHeader"> Erste Zeile enthält Spaltennamen</label>
+    <div class="grid2" style="margin-top:12px">
+      <label>Spalte für Vorname<select id="colFirst"></select></label>
+      <label>Spalte für Nachname<select id="colLast"></select></label>
+    </div>
+  </section>
+
+  <section class="card hidden" id="step3">
+    <h2><span class="num">3</span> Einstellungen</h2>
+    <div class="grid2">
+      <label>Länge des Codes
+        <select id="codeLen">
+          <option value="4">4 Zeichen</option>
+          <option value="5">5 Zeichen</option>
+          <option value="6" selected>6 Zeichen</option>
+          <option value="8">8 Zeichen</option>
+          <option value="10">10 Zeichen</option>
+        </select>
+      </label>
+      <label>Name der neuen CSV-Spalte<input id="colName" value="Pseudonym"></label>
+      <label>Überschrift auf den Zetteln (optional)<input id="slipTitle" placeholder="z. B. Biologie Q1 – 2. Klausur"></label>
+      <label>Namensformat auf den Zetteln
+        <select id="nameFmt">
+          <option value="fl">Vorname Nachname</option>
+          <option value="lf">Nachname, Vorname</option>
+        </select>
+      </label>
+      <label>Reihenfolge der Zettel
+        <select id="order">
+          <option value="list">wie in der Liste</option>
+          <option value="alpha">alphabetisch nach Nachname</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="hyphen"> Code mit Bindestrich gliedern (z.&nbsp;B. K7M-4QX)</label>
+    </div>
+    <label>Hinweistext auf den Zetteln
+      <textarea id="hint" rows="2">Schreibe nur diesen Code auf deine Klausur, nicht deinen Namen. Bewahre den Zettel bis zur Rückgabe auf.</textarea>
+    </label>
+    <p class="small">Zeichenvorrat: A–Z und 2–9 ohne leicht verwechselbare Zeichen (0/O, 1/I/L), insgesamt 31 Zeichen.
+      Die Codes kommen aus dem kryptografischen Zufallsgenerator des Browsers (<code>crypto.getRandomValues</code>). Sie hängen nicht vom Namen ab, sind bei jedem Durchlauf neu und innerhalb einer Liste garantiert eindeutig.</p>
+    <button id="btnGen" class="primary">Codes erzeugen</button>
+  </section>
+
+  <section class="card hidden" id="step4">
+    <h2><span class="num">4</span> Ergebnis und Export</h2>
+    <p id="genInfo" class="info"></p>
+    <div class="actions">
+      <button id="btnCsv" class="primary" disabled>CSV herunterladen</button>
+      <button id="btnPdf" class="primary" disabled>PDF mit Zetteln</button>
+      <button id="btnPrint" disabled>Zettel drucken</button>
+      <button id="btnRegen" disabled>Neu würfeln</button>
+      <button id="btnReset" class="danger">Alles löschen</button>
+    </div>
+    <p id="pdfNote" class="warn hidden"></p>
+    <p class="warn">Die CSV mit Namen und Codes ist der Schlüssel zur Re-Identifizierung. Bewahre sie getrennt von den pseudonymisierten Klausuren auf und gib sie nicht an die KI weiter.</p>
+    <div class="tablewrap"><table id="result"></table></div>
+  </section>
+
+  <footer>Pseudonym-Generator · eine einzelne HTML-Datei · keine Cookies, kein Tracking, keine externen Ressourcen</footer>
+</main>
+<div id="printArea" aria-hidden="true"></div>
+
+<script>
+'use strict';
+
+/* ---------- Zustand ---------- */
+const S = { fileName:'', rows:[], delim:';', enc:'', hasHeader:true, first:-1, last:-1,
+            codes:[], generated:false, stale:false, downloaded:false };
+const $ = id => document.getElementById(id);
+
+/* ---------- Zufallscodes ---------- */
+const ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // 31 Zeichen, ohne 0 O 1 I L
+function randomCode(len){
+  const n = ALPHABET.length, limit = 256 - (256 % n); // Rejection Sampling: keine Modulo-Verzerrung
+  const out = []; const buf = new Uint8Array(len * 2);
+  while (out.length < len){
+    crypto.getRandomValues(buf);
+    for (const b of buf){
+      if (b < limit){ out.push(ALPHABET[b % n]); if (out.length === len) break; }
+    }
+  }
+  return out.join('');
+}
+function generateCodes(count, len, hyphen){
+  const seen = new Set(), codes = [];
+  while (codes.length < count){
+    let c = randomCode(len);
+    if (seen.has(c)) continue;
+    seen.add(c);
+    if (hyphen){ const k = Math.ceil(len / 2); c = c.slice(0, k) + '-' + c.slice(k); }
+    codes.push(c);
+  }
+  return codes;
+}
+
+/* ---------- CSV einlesen ---------- */
+function decode(buf){
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xFF && b[1] === 0xFE) return { text: new TextDecoder('utf-16le').decode(b.subarray(2)), enc:'UTF-16' };
+  if (b[0] === 0xFE && b[1] === 0xFF) return { text: new TextDecoder('utf-16be').decode(b.subarray(2)), enc:'UTF-16' };
+  try { return { text: new TextDecoder('utf-8', { fatal:true }).decode(b).replace(/^﻿/, ''), enc:'UTF-8' }; }
+  catch (e) { return { text: new TextDecoder('windows-1252').decode(b), enc:'Windows-1252 (ANSI)' }; }
+}
+function parseCSV(text, d){
+  const rows = []; let row = [], field = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){
+      if (c === '"'){ if (text[i+1] === '"'){ field += '"'; i++; } else q = false; }
+      else field += c;
+      continue;
+    }
+    if (c === '"' && field === ''){ q = true; continue; }
+    if (c === d){ row.push(field); field = ''; continue; }
+    if (c === '\r' || c === '\n'){
+      if (c === '\r' && text[i+1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = ''; continue;
+    }
+    field += c;
+  }
+  if (field !== '' || row.length){ row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim() !== ''));
+}
+function detectDelimiter(text){
+  const sample = text.split(/\r\n|\n|\r/).slice(0, 15).join('\n');
+  let best = ';', bestScore = -1;
+  for (const d of [';', ',', '\t', '|']){
+    const rows = parseCSV(sample, d); if (!rows.length) continue;
+    const n = rows[0].length; if (n < 2) continue;
+    const score = rows.filter(r => r.length === n).length * 100 + n;
+    if (score > bestScore){ bestScore = score; best = d; }
+  }
+  return best;
+}
+const norm = s => String(s).toLowerCase().replace(/[\s_\-.:]/g, '');
+function looksLikeHeader(row){
+  const keys = ['vorname','nachname','name','first','last','surname','familien','rufname','klasse','schüler','schueler','kurs','geburt','mail','given'];
+  return row.some(c => { const n = norm(c); return keys.some(k => n.includes(k)); });
+}
+function colCount(){ return S.rows.reduce((m, r) => Math.max(m, r.length), 0); }
+function headers(){
+  const n = colCount();
+  return Array.from({ length:n }, (_, i) => S.hasHeader ? (S.rows[0][i] || `Spalte ${i+1}`).trim() || `Spalte ${i+1}` : `Spalte ${i+1}`);
+}
+function dataRows(){ return S.hasHeader ? S.rows.slice(1) : S.rows; }
+function autoMap(){
+  const n = colCount(); let f = -1, l = -1;
+  if (S.hasHeader){
+    const h = S.rows[0].map(norm);
+    h.forEach((x, i) => { if (f < 0 && /(vorname|rufname|firstname|givenname|^first$)/.test(x)) f = i; });
+    h.forEach((x, i) => { if (i !== f && l < 0 && /(nachname|familienname|lastname|surname|zuname|^last$)/.test(x)) l = i; });
+    if (l < 0) h.forEach((x, i) => { if (i !== f && l < 0 && /^(name|schülername|schuelername)$/.test(x)) l = i; });
+  }
+  if (f < 0 && l < 0){ l = 0; f = n > 1 ? 1 : -1; } // Standard in Schullisten: Nachname;Vorname
+  S.first = f; S.last = l;
+}
+
+async function loadFile(file){
+  if (!file) return;
+  resetData(false);
+  const { text, enc } = decode(await file.arrayBuffer());
+  S.fileName = file.name.replace(/\.[^.]+$/, '');
+  S.enc = enc;
+  S.delim = detectDelimiter(text);
+  S.rows = parseCSV(text, S.delim);
+  if (!S.rows.length){ $('fileInfo').textContent = 'Die Datei enthält keine lesbaren Zeilen.'; return; }
+  S.hasHeader = looksLikeHeader(S.rows[0]);
+  autoMap();
+  const dn = { ';':'Semikolon', ',':'Komma', '\t':'Tabulator', '|':'senkrechter Strich' }[S.delim];
+  $('fileInfo').textContent = `„${file.name}“ geladen: ${dataRows().length} Zeilen · ${colCount()} Spalten · Trennzeichen: ${dn} · Kodierung: ${enc}`;
+  $('hasHeader').checked = S.hasHeader;
+  ['step2','step3','step4'].forEach(id => $(id).classList.remove('hidden'));
+  fillSelects(); render();
+}
+
+/* ---------- Oberfläche ---------- */
+function fillSelects(){
+  const h = headers();
+  for (const [id, key] of [['colFirst','first'], ['colLast','last']]){
+    const sel = $(id); sel.textContent = '';
+    const none = document.createElement('option'); none.value = '-1'; none.textContent = '(keine)'; sel.appendChild(none);
+    h.forEach((name, i) => { const o = document.createElement('option'); o.value = i; o.textContent = name; sel.appendChild(o); });
+    sel.value = String(S[key]);
+  }
+}
+function nameParts(r){
+  return { first: S.first >= 0 ? (r[S.first] || '').trim() : '', last: S.last >= 0 ? (r[S.last] || '').trim() : '' };
+}
+function displayName(p){
+  if ($('nameFmt').value === 'lf') return p.first && p.last ? `${p.last}, ${p.first}` : (p.last || p.first);
+  return [p.first, p.last].filter(Boolean).join(' ');
+}
+function namedCount(){ return dataRows().filter(r => { const p = nameParts(r); return p.first || p.last; }).length; }
+
+function render(){
+  const tbl = $('result'); tbl.textContent = '';
+  const thead = tbl.createTHead().insertRow();
+  ['#', 'Vorname', 'Nachname', $('colName').value || 'Pseudonym'].forEach(t => { const th = document.createElement('th'); th.textContent = t; thead.appendChild(th); });
+  const tb = tbl.createTBody();
+  dataRows().forEach((r, i) => {
+    const p = nameParts(r), tr = tb.insertRow();
+    tr.insertCell().textContent = i + 1;
+    tr.insertCell().textContent = p.first;
+    tr.insertCell().textContent = p.last;
+    const c = tr.insertCell();
+    if (!(p.first || p.last)){ c.textContent = '(kein Name, wird übersprungen)'; c.className = 'muted'; }
+    else if (S.generated && !S.stale){ c.textContent = S.codes[i]; c.className = 'code'; }
+    else { c.textContent = '–'; c.className = 'muted'; }
+  });
+  const ok = S.generated && !S.stale;
+  ['btnCsv','btnPdf','btnPrint','btnRegen'].forEach(id => $(id).disabled = !ok);
+  const n = namedCount();
+  if (!S.generated) $('genInfo').textContent = `${n} Personen erkannt. Prüfe die Zuordnung und klicke dann auf „Codes erzeugen“.`;
+  else if (S.stale) $('genInfo').textContent = 'Die Einstellungen haben sich geändert. Bitte erzeuge die Codes neu.';
+  else $('genInfo').textContent = `${n} Codes erzeugt · PDF: ${Math.ceil(n / 6)} Seite(n) mit je bis zu 6 Zetteln.`;
+}
+
+function generate(){
+  if (S.generated && !S.stale && S.downloaded &&
+      !confirm('Du hast die bisherige Liste bereits heruntergeladen. Neue Codes machen die alte Liste ungültig. Trotzdem neu erzeugen?')) return;
+  const rows = dataRows(), len = +$('codeLen').value;
+  const named = rows.map(r => { const p = nameParts(r); return !!(p.first || p.last); });
+  const codes = generateCodes(named.filter(Boolean).length, len, $('hyphen').checked);
+  let k = 0; S.codes = named.map(has => has ? codes[k++] : '');
+  S.generated = true; S.stale = false; S.downloaded = false;
+  $('pdfNote').classList.add('hidden');
+  render();
+}
+function markStale(){ if (S.generated) S.stale = true; render(); }
+
+/* ---------- Export: CSV ---------- */
+function csvEsc(v){
+  v = String(v ?? '');
+  return /[";\t,|\r\n]/.test(v) || v !== v.trim() || v.includes(S.delim) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+function exportCSV(){
+  const n = colCount(), pad = r => Array.from({ length:n }, (_, i) => r[i] ?? '');
+  const lines = [];
+  if (S.hasHeader) lines.push([...pad(S.rows[0]), $('colName').value || 'Pseudonym'].map(csvEsc).join(S.delim));
+  dataRows().forEach((r, i) => lines.push([...pad(r), S.codes[i] || ''].map(csvEsc).join(S.delim)));
+  // UTF-8 mit BOM, damit Excel Umlaute korrekt anzeigt
+  download(new Blob(['﻿' + lines.join('\r\n') + '\r\n'], { type:'text/csv;charset=utf-8' }), `${S.fileName}_pseudonymisiert.csv`);
+  S.downloaded = true;
+}
+function download(blob, name){
+  const url = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+/* ---------- Zettel-Daten ---------- */
+function slips(){
+  const list = [];
+  dataRows().forEach((r, i) => { const p = nameParts(r); if ((p.first || p.last) && S.codes[i]) list.push({ p, code:S.codes[i] }); });
+  if ($('order').value === 'alpha')
+    list.sort((a, b) => (a.p.last || a.p.first).localeCompare(b.p.last || b.p.first, 'de') || a.p.first.localeCompare(b.p.first, 'de'));
+  return list.map(s => ({ name: displayName(s.p), code: s.code }));
+}
+
+/* ---------- Export: PDF (eigener Minimal-Generator, keine Bibliothek) ---------- */
+// Breiten der Standardschrift Helvetica (AFM), Zeichen 32–126
+const HELV = [278,278,355,556,556,889,667,191,333,333, 389,584,278,333,278,278,556,556,556,556,
+  556,556,556,556,556,556,278,278,584,584, 584,556,1015,667,667,722,722,667,611,778, 722,278,500,667,556,833,722,778,667,778,
+  722,667,611,722,667,944,667,667,611,278, 278,278,469,556,333,556,556,500,556,556, 278,556,556,222,222,500,222,833,556,556,
+  556,556,333,500,278,556,500,722,500,500, 500,334,260,334,584];
+const WIN_EXTRA = {0x20AC:0x80,0x201A:0x82,0x0192:0x83,0x201E:0x84,0x2026:0x85,0x2020:0x86,0x2021:0x87,0x02C6:0x88,0x2030:0x89,
+  0x0160:0x8A,0x2039:0x8B,0x0152:0x8C,0x017D:0x8E,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2013:0x96,
+  0x2014:0x97,0x02DC:0x98,0x2122:0x99,0x0161:0x9A,0x203A:0x9B,0x0153:0x9C,0x017E:0x9E,0x0178:0x9F};
+const TRANSLIT = {'ł':'l','Ł':'L','ı':'i','đ':'d','Đ':'D','ħ':'h','Ħ':'H','ŋ':'n','Ŋ':'N','ə':'e','Ə':'E','ſ':'s'};
+function winByte(ch){
+  const cp = ch.codePointAt(0);
+  if ((cp >= 32 && cp <= 126) || (cp >= 0xA0 && cp <= 0xFF)) return cp;
+  return WIN_EXTRA[cp] || null;
+}
+// Text in WinAnsi-Bytes umwandeln; nicht darstellbare Zeichen werden vereinfacht (ł→l, ş→s)
+function toWin(str, lossy){
+  let out = '';
+  for (const ch of String(str).normalize('NFC')){
+    if (/\s/.test(ch)){ out += ' '; continue; }
+    const b = winByte(ch);
+    if (b !== null){ out += String.fromCharCode(b); continue; }
+    if (lossy) lossy.flag = true;
+    const base = TRANSLIT[ch] || ch.normalize('NFD').replace(/[̀-ͯ]/g, '');
+    for (const c of base){ const b2 = winByte(c); out += b2 !== null ? String.fromCharCode(b2) : '?'; }
+  }
+  return out;
+}
+function charW(c){
+  if (c >= 32 && c <= 126) return HELV[c - 32];
+  if (c === 0xDF) return 611; if (c === 0xC6) return 1000; if (c === 0xE6) return 889;
+  if (c >= 0xC0){ const b = String.fromCharCode(c).normalize('NFD').charCodeAt(0); if (b >= 32 && b <= 126) return HELV[b - 32]; }
+  return 556;
+}
+function textW(s, size, bold){ let w = 0; for (let i = 0; i < s.length; i++) w += charW(s.charCodeAt(i)); return w * size / 1000 * (bold ? 1.06 : 1); }
+const fx = x => x.toFixed(2);
+const pdfStr = s => '(' + s.replace(/[\\()]/g, m => '\\' + m) + ')';
+function fitText(s, maxW, size, min, bold){
+  while (size > min && textW(s, size, bold) > maxW) size -= 0.5;
+  if (textW(s, size, bold) > maxW){ while (s.length > 1 && textW(s + '\x85', size, bold) > maxW) s = s.slice(0, -1); s += '\x85'; }
+  return { s, size };
+}
+function wrap(s, size, maxW){
+  const words = s.split(' ').filter(Boolean), lines = []; let cur = '';
+  for (const w of words){
+    const t = cur ? cur + ' ' + w : w;
+    if (cur && textW(t, size) > maxW){ lines.push(cur); cur = w; } else cur = t;
+  }
+  if (cur) lines.push(cur);
+  return lines;
+}
+function centered(font, size, cx, y, s, gray, bold){
+  return `${gray} g BT /${font} ${fx(size)} Tf ${fx(cx - textW(s, size, bold) / 2)} ${fx(y)} Td ${pdfStr(s)} Tj ET\n`;
+}
+
+function buildPDF(list){
+  const lossy = { flag:false };
+  const PW = 595.28, PH = 841.89, M = 28.35, COLS = 2, ROWS = 3;
+  const cw = (PW - 2 * M) / COLS, chh = (PH - 2 * M) / ROWS;
+  const title = toWin($('slipTitle').value.trim(), lossy);
+  const hintLines = wrap(toWin($('hint').value.trim(), lossy), 8, cw - 36).slice(0, 4);
+
+  const objs = []; const add = b => (objs.push(b), objs.length);
+  const catalog = add(''), pages = add('');
+  const fonts = ['Helvetica', 'Helvetica-Bold', 'Courier-Bold'].map(n => add(`<< /Type /Font /Subtype /Type1 /BaseFont /${n} /Encoding /WinAnsiEncoding >>`));
+  const zapf = add('<< /Type /Font /Subtype /Type1 /BaseFont /ZapfDingbats >>');
+  const res = `/Font << /F1 ${fonts[0]} 0 R /F2 ${fonts[1]} 0 R /F3 ${fonts[2]} 0 R /F4 ${zapf} 0 R >>`;
+  const kids = [];
+
+  for (let p = 0; p < list.length; p += 6){
+    let c = '';
+    // Schneidelinien (gestrichelt) + Scheren
+    c += 'q 0.55 G 0.6 w [5 3] 0 d\n';
+    for (let i = 0; i <= COLS; i++){ const x = M + i * cw; c += `${fx(x)} ${fx(M)} m ${fx(x)} ${fx(PH - M)} l S\n`; }
+    for (let j = 0; j <= ROWS; j++){ const y = M + j * chh; c += `${fx(M)} ${fx(y)} m ${fx(PW - M)} ${fx(y)} l S\n`; }
+    c += 'Q\n';
+    for (let j = 0; j <= ROWS; j++) c += `0.55 g BT /F4 9 Tf ${fx(M + 6)} ${fx(M + j * chh + 2)} Td (") Tj ET\n`;
+
+    list.slice(p, p + 6).forEach((s, k) => {
+      const x0 = M + (k % COLS) * cw, top = PH - M - Math.floor(k / COLS) * chh, cx = x0 + cw / 2, inner = cw - 36;
+      if (title){ const t = fitText(title, inner, 9.5, 6.5); c += centered('F1', t.size, cx, top - 30, t.s, 0.35); }
+      const nm = fitText(toWin(s.name, lossy), inner, 15, 8, true);
+      c += centered('F2', nm.size, cx, top - 70, nm.s, 0, true);
+      c += centered('F1', 9, cx, top - 104, 'Dein Pseudonym:', 0.35);
+      // Code-Feld
+      const bw = cw - 60, bh = 46, bx = x0 + 30, by = top - 162;
+      c += `q 0.94 g 0.7 G 0.8 w ${fx(bx)} ${fx(by)} ${fx(bw)} ${fx(bh)} re B Q\n`;
+      const L = s.code.length, size = Math.min(28, (bw - 24) / (L * 0.72)), tc = size * 0.12;
+      const w = L * (0.6 * size + tc) - tc;
+      c += `0 g BT /F3 ${fx(size)} Tf ${fx(tc)} Tc ${fx(cx - w / 2)} ${fx(by + (bh - 0.57 * size) / 2)} Td ${pdfStr(s.code)} Tj 0 Tc ET\n`;
+      // Hinweis unten
+      hintLines.forEach((ln, i) => { c += centered('F1', 8, cx, top - chh + 16 + (hintLines.length - 1 - i) * 10.5, ln, 0.35); });
+    });
+    const cid = add(`<< /Length ${c.length} >>\nstream\n${c}endstream`);
+    kids.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << ${res} >> /Contents ${cid} 0 R >>`));
+  }
+  objs[catalog - 1] = `<< /Type /Catalog /Pages ${pages} 0 R >>`;
+  objs[pages - 1] = `<< /Type /Pages /Kids [${kids.map(k => k + ' 0 R').join(' ')}] /Count ${kids.length} >>`;
+  const info = add('<< /Producer (Pseudonym-Generator) >>');
+
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const offs = [];
+  objs.forEach((b, i) => { offs.push(out.length); out += `${i + 1} 0 obj\n${b}\nendobj\n`; });
+  const xref = out.length;
+  out += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n` + offs.map(o => String(o).padStart(10, '0') + ' 00000 n \n').join('');
+  out += `trailer\n<< /Size ${objs.length + 1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes = new Uint8Array(out.length);
+  for (let i = 0; i < out.length; i++) bytes[i] = out.charCodeAt(i) & 0xFF;
+  return { bytes, lossy: lossy.flag };
+}
+function exportPDF(){
+  const { bytes, lossy } = buildPDF(slips());
+  download(new Blob([bytes], { type:'application/pdf' }), `${S.fileName}_Zettel.pdf`);
+  const note = $('pdfNote');
+  if (lossy){
+    note.textContent = 'Hinweis: Einige Namen enthalten Zeichen, die die PDF-Standardschrift nicht kennt (z. B. ł, ş, ğ). Im PDF wurden sie vereinfacht (ł → l). „Zettel drucken“ zeigt sie korrekt an.';
+    note.classList.remove('hidden');
+  } else note.classList.add('hidden');
+}
+
+/* ---------- Drucken über den Browser (alle Zeichen korrekt) ---------- */
+function printSlips(){
+  const area = $('printArea'); area.textContent = '';
+  const list = slips(), title = $('slipTitle').value.trim(), hint = $('hint').value.trim();
+  for (let p = 0; p < list.length; p += 6){
+    const sheet = document.createElement('div'); sheet.className = 'sheet';
+    for (let k = 0; k < 6; k++){
+      const s = list[p + k], slip = document.createElement('div'); slip.className = 'slip';
+      if (s){
+        for (const [cls, txt] of [['t', title], ['n', s.name], ['l', 'Dein Pseudonym:'], ['c', s.code], ['h', hint]]){
+          const d = document.createElement('div'); d.className = cls; d.textContent = txt; slip.appendChild(d);
+        }
+      }
+      sheet.appendChild(slip);
+    }
+    area.appendChild(sheet);
+  }
+  window.print();
+}
+
+/* ---------- Zurücksetzen ---------- */
+function resetData(full){
+  Object.assign(S, { fileName:'', rows:[], codes:[], generated:false, stale:false, downloaded:false, first:-1, last:-1 });
+  $('result').textContent = ''; $('printArea').textContent = ''; $('pdfNote').classList.add('hidden');
+  if (full){
+    $('file').value = ''; $('fileInfo').textContent = 'Alle Daten wurden aus dieser Seite entfernt.';
+    ['step2','step3','step4'].forEach(id => $(id).classList.add('hidden'));
+  }
+}
+
+/* ---------- Ereignisse ---------- */
+$('file').addEventListener('change', e => { loadFile(e.target.files[0]); });
+const drop = $('drop');
+['dragenter','dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+$('hasHeader').addEventListener('change', e => { S.hasHeader = e.target.checked; autoMap(); fillSelects(); markStale(); });
+$('colFirst').addEventListener('change', e => { S.first = +e.target.value; markStale(); });
+$('colLast').addEventListener('change', e => { S.last = +e.target.value; markStale(); });
+['codeLen','hyphen'].forEach(id => $(id).addEventListener('change', markStale));
+$('colName').addEventListener('input', render);
+$('btnGen').addEventListener('click', generate);
+$('btnRegen').addEventListener('click', generate);
+$('btnCsv').addEventListener('click', exportCSV);
+$('btnPdf').addEventListener('click', exportPDF);
+$('btnPrint').addEventListener('click', printSlips);
+$('btnReset').addEventListener('click', () => resetData(true));
+window.addEventListener('afterprint', () => { $('printArea').textContent = ''; });
+</script>
+</body>
+</html>

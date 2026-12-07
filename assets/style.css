@@ -1,0 +1,140 @@
+:root {
+  color-scheme: dark;
+  --bg: #0e1116;
+  --panel: #161a22;
+  --line: #262d39;
+  --line2: #38414f;
+  --ink: #e7eaf0;
+  --muted: #97a1b0;
+  --accent: #6aa5ff;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(900px 420px at 15% -10%, rgba(106,165,255,.10), transparent 70%),
+    var(--bg);
+  color: var(--ink);
+  font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  display: flex;
+  flex-direction: column;
+}
+
+.kopf {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 48px 24px 10px;
+}
+.kopf .marke {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
+}
+.kopf .marke b {
+  display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
+  background: #1c2533; border: 1px solid var(--line2); color: var(--accent); font-size: 14px; letter-spacing: 0;
+}
+.kopf h1 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; margin: 14px 0 8px; letter-spacing: -.02em; }
+.kopf p { margin: 0; color: var(--muted); max-width: 640px; }
+
+main {
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 26px 24px 48px;
+  flex: 1;
+}
+
+.leiste { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 14px; color: var(--muted); font-size: 13px; }
+
+.kacheln {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 20px;
+}
+
+.kachel {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  color: inherit;
+  text-decoration: none;
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.kachel:hover, .kachel:focus-visible {
+  transform: translateY(-3px);
+  border-color: var(--accent);
+  box-shadow: 0 14px 36px rgba(0,0,0,.45);
+  outline: none;
+}
+
+.kachel .bild {
+  aspect-ratio: 16 / 9;
+  max-height: 200px;
+  background: #0b0e12;
+  border-bottom: 1px solid var(--line);
+  overflow: hidden;
+}
+.kachel .bild img {
+  width: 100%; height: 100%;
+  object-fit: cover; object-position: top left;
+  display: block;
+  transition: transform .3s ease;
+}
+.kachel:hover .bild img { transform: scale(1.03); }
+
+.kachel .text { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+.kachel h2 { font-size: 18px; margin: 0; line-height: 1.25; }
+.kachel p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+.tags span {
+  font-size: 12px; padding: 2px 9px; border-radius: 999px;
+  background: #1c2533; border: 1px solid #2f3d52; color: #cfe0ff;
+}
+
+.oeffnen { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 650; color: var(--accent); }
+
+noscript p { color: var(--muted); }
+
+footer {
+  max-width: 1180px; width: 100%; margin: 0 auto;
+  padding: 18px 24px 30px; border-top: 1px solid var(--line);
+  color: var(--muted); font-size: 13px;
+}
+
+/* ---------- Kopfzeile mit Hell/Dunkel-Schalter ---------- */
+.kopfzeile { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.theme-toggle {
+  font: inherit; font-size: 13px; color: var(--muted); background: transparent;
+  border: 1px solid var(--line2); border-radius: 999px; padding: 6px 13px; cursor: pointer; white-space: nowrap;
+}
+.theme-toggle:hover { color: var(--ink); border-color: var(--accent); }
+.theme-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Heller Modus (Standard ist dunkel, siehe assets/theme.js) ---------- */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f6fa;
+  --panel: #ffffff;
+  --line: #dfe4ec;
+  --line2: #c5cdd9;
+  --ink: #1a1f29;
+  --muted: #5b6574;
+  --accent: #2f6fd0;
+}
+:root[data-theme="light"] body {
+  background: radial-gradient(900px 420px at 15% -10%, rgba(47,111,208,.08), transparent 70%), var(--bg);
+}
+:root[data-theme="light"] .kopf .marke b { background: #e3ecfb; border-color: #c4d3ea; }
+:root[data-theme="light"] .kachel { box-shadow: 0 1px 3px rgba(20,30,50,.06); }
+:root[data-theme="light"] .kachel:hover,
+:root[data-theme="light"] .kachel:focus-visible { box-shadow: 0 14px 32px rgba(20,30,50,.14); }
+:root[data-theme="light"] .kachel .bild { background: #e9edf3; }
+:root[data-theme="light"] .tags span { background: #eef3fb; border-color: #c4d3ea; color: #1f4f9e; }

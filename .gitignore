@@ -1,0 +1,11 @@
+*.pdf
+*.zip
+*.key
+*.pem
+bereiche.json
+originale/
+geschwaerzt/
+
+# Klassenlisten nie committen (nur die erfundene Beispieldatei)
+*.csv
+!pseudonym-generator/beispiel.csv

@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>PDFs lokal schwärzen · Tools</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg:#0e1116; --panel:#161a22; --panel2:#1c212b; --line:#2a313d; --line2:#38414f;
+      --ink:#e7eaf0; --muted:#97a1b0; --accent:#6aa5ff; --accent-dark:#3f7fe0;
+      --red:#ff6b6b; --green:#4ccf8a; --amber:#f2b84b;
+    }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif; }
+    a { color:var(--accent); }
+    button,input,select,textarea { font:inherit; color:inherit; }
+    button { cursor:pointer; }
+    button:disabled { cursor:not-allowed; opacity:.4; }
+    .top { border-bottom:1px solid var(--line); background:#12161d; padding:14px max(22px,calc((100vw - 1500px)/2)); display:flex; justify-content:space-between; align-items:center; gap:20px; }
+    .brand { display:flex; align-items:center; gap:14px; }
+    .back { font-size:13px; color:var(--muted); text-decoration:none; border:1px solid var(--line2); border-radius:999px; padding:6px 12px; white-space:nowrap; }
+    .back:hover { color:var(--ink); border-color:var(--accent); }
+    .mark { width:40px; height:40px; border-radius:11px; background:#000; border:1px solid var(--line2); display:grid; place-items:center; font-size:20px; }
+    h1 { font-size:22px; line-height:1.1; margin:0 0 3px; letter-spacing:-.02em; }
+    .top p { margin:0; color:var(--muted); font-size:13px; }
+    .badge { background:#132a1f; color:#9fe3bd; border:1px solid #24553c; padding:7px 12px; border-radius:999px; white-space:nowrap; font-size:13px; }
+    main { max-width:1500px; margin:auto; padding:20px 22px 40px; }
+    .layout { display:grid; grid-template-columns:290px minmax(380px,1fr) 350px; align-items:start; gap:16px; }
+    .panel { background:var(--panel); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+    .left, .right { position:sticky; top:12px; max-height:calc(100vh - 24px); overflow:auto; }
+    .panelhead { padding:13px 16px; border-bottom:1px solid var(--line); display:flex; gap:10px; align-items:center; }
+    .number { display:grid; place-items:center; width:24px; height:24px; flex:none; border-radius:50%; background:#1f2d44; color:var(--accent); font-weight:700; font-size:12px; }
+    h2 { font-size:15px; margin:0; }
+    h3 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:16px 0 8px; font-weight:650; }
+    .body { padding:16px; }
+    .field { margin:0 0 14px; }
+    label.fieldlabel { display:block; font-weight:650; margin-bottom:6px; font-size:14px; }
+    input[type=file],input[type=password],input[type=number],input[type=text],select,textarea { width:100%; border:1px solid var(--line2); border-radius:8px; padding:7px 9px; background:#0f1319; }
+    textarea { resize:vertical; min-height:84px; font-size:13px; }
+    input[type=file] { padding:6px; font-size:13px; color:var(--muted); }
+    input[type=file]::file-selector-button { border:0; border-radius:6px; padding:6px 10px; margin-right:9px; background:#22324b; color:#cfe0ff; cursor:pointer; }
+    input:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible { outline:3px solid #3f7fe0; outline-offset:2px; }
+    .hint { color:var(--muted); font-size:12px; margin:5px 0 0; }
+    .smallrow { display:flex; align-items:center; gap:8px; }
+    .smallrow input[type=number] { width:90px; }
+    .primary,.secondary,.ghost { border-radius:8px; padding:8px 12px; border:1px solid transparent; font-weight:650; }
+    .primary { background:var(--accent-dark); color:#fff; }
+    .primary:hover:not(:disabled) { background:#2f6fd0; }
+    .secondary { background:#1c2533; color:#cfe0ff; border-color:#2f3d52; }
+    .secondary:hover:not(:disabled) { border-color:var(--accent); }
+    .ghost { background:transparent; color:var(--muted); border-color:var(--line2); padding:5px 9px; font-size:12px; }
+    .ghost:hover:not(:disabled) { color:var(--ink); border-color:var(--accent); }
+    .full { width:100%; }
+    .meta { font-size:13px; color:var(--muted); margin:10px 0 0; }
+    .check { display:flex; align-items:center; gap:8px; font-size:13px; }
+    .check input { width:16px; height:16px; accent-color:var(--accent); }
+    .divider { height:1px; background:var(--line); margin:16px 0; }
+
+    /* Navigation */
+    .navbar { padding:10px 14px; display:flex; gap:10px; align-items:center; justify-content:space-between; flex-wrap:wrap; border-bottom:1px solid var(--line); }
+    .pager { display:flex; align-items:center; gap:6px; font-size:14px; }
+    .pager button { min-width:34px; height:34px; padding:0 8px; border-radius:8px; }
+    .pos { min-width:220px; text-align:center; line-height:1.25; }
+    .pos small { display:block; color:var(--muted); font-size:12px; max-width:300px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:auto; }
+    .toolbar { padding:10px 14px; display:flex; gap:14px; align-items:center; flex-wrap:wrap; border-bottom:1px solid var(--line); background:#13171e; font-size:13px; }
+    .seg { display:inline-flex; border:1px solid var(--line2); border-radius:8px; overflow:hidden; }
+    .seg button { background:transparent; border:0; padding:6px 10px; color:var(--muted); font-weight:600; font-size:13px; }
+    .seg button + button { border-left:1px solid var(--line2); }
+    .seg button.on { background:#22324b; color:#fff; }
+    .toolbar select { width:auto; padding:5px 8px; }
+    .previewarea { height:calc(100vh - 425px); min-height:380px; padding:16px; display:flex; align-items:flex-start; justify-content:center; overflow:auto; background:#0b0e12; }
+    .empty { align-self:center; max-width:300px; text-align:center; color:var(--muted); }
+    .empty .icon { font-size:46px; line-height:1; margin-bottom:14px; opacity:.6; }
+    #pageWrap { position:relative; width:min(100%, calc((max(100vh - 425px, 380px) - 34px) * var(--ar, .707))); min-width:min(100%, 300px); flex:none; border:1px solid var(--line2); box-shadow:0 14px 40px rgba(0,0,0,.5); touch-action:none; display:none; background:#fff; }
+    .previewarea.fitw #pageWrap { width:100%; max-width:1100px; }
+    #pdfCanvas,#overlayCanvas { display:block; width:100%; height:100%; }
+    #overlayCanvas { position:absolute; inset:0; cursor:crosshair; }
+    .thumbs { display:flex; gap:14px; overflow-x:auto; padding:12px 14px; border-top:1px solid var(--line); background:#12161d; min-height:40px; }
+    .tgroup { display:flex; flex-direction:column; gap:5px; flex:none; }
+    .tgroup .tlabel { font-size:11px; color:var(--muted); max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .tgroup .trow { display:flex; gap:6px; }
+    .thumb { position:relative; width:62px; padding:0; border:2px solid transparent; border-radius:5px; background:#fff; overflow:hidden; flex:none; }
+    .thumb canvas { display:block; width:100%; height:auto; }
+    .thumb .ph { display:block; width:100%; aspect-ratio:1/1.414; background:#d8dde4; }
+    .thumb.cur { border-color:var(--accent); }
+    .thumb .no { position:absolute; left:2px; bottom:2px; font-size:10px; background:rgba(0,0,0,.65); color:#fff; padding:0 4px; border-radius:3px; }
+    .thumb .cnt { position:absolute; right:2px; top:2px; font-size:10px; font-weight:700; background:var(--amber); color:#000; padding:0 5px; border-radius:999px; display:none; }
+    .thumb.has .cnt { display:block; }
+    .previewfoot { padding:8px 14px; border-top:1px solid var(--line); font-size:12px; color:var(--muted); display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; }
+    kbd { font:11px/1 ui-monospace,monospace; border:1px solid var(--line2); border-bottom-width:2px; border-radius:4px; padding:2px 4px; color:var(--ink); }
+
+    /* Bereiche */
+    .regions { display:flex; flex-direction:column; gap:8px; }
+    .noregions { color:var(--muted); font-size:13px; border:1px dashed var(--line2); border-radius:10px; padding:12px; text-align:center; }
+    .region { border:1px solid var(--line); border-left:4px solid var(--c); border-radius:10px; padding:9px 10px; background:var(--panel2); }
+    .region.local { border-left-style:dashed; }
+    .region.sel { border-color:var(--c); box-shadow:0 0 0 1px var(--c); }
+    .regionhead { display:flex; align-items:center; gap:6px; }
+    .regionhead input[type=text] { padding:4px 7px; font-weight:650; flex:1; min-width:0; }
+    .pagetag { font-size:12px; color:var(--muted); white-space:nowrap; cursor:pointer; text-decoration:underline dotted; background:none; border:0; padding:0; }
+    .fillrow { display:flex; gap:6px; margin-top:7px; }
+    .fillrow select { width:auto; padding:4px 6px; font-size:13px; }
+    .fillrow input { padding:4px 7px; font-size:13px; }
+    details { margin-top:6px; font-size:12px; color:var(--muted); }
+    details summary { cursor:pointer; }
+    .coordgrid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:6px; }
+    .coordgrid label { font-size:11px; color:var(--muted); }
+    .coordgrid input { margin-top:2px; padding:3px 5px; height:28px; font-size:13px; }
+    .warnline { font-size:12px; color:var(--amber); margin-top:5px; }
+    .actions { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+    .summary { font-size:12px; color:var(--muted); margin-top:10px; }
+    .status { margin:12px 0 0; padding:10px 12px; background:#152034; border:1px solid #26395a; border-radius:9px; color:#bcd3f7; min-height:42px; font-size:13px; }
+    .status.error { background:#2a1517; border-color:#5a2a2e; color:#ffb4b4; }
+    .status.success { background:#12261c; border-color:#24553c; color:#9fe3bd; }
+    .log { max-height:150px; overflow:auto; margin-top:10px; font-size:12px; color:var(--muted); white-space:pre-wrap; overflow-wrap:anywhere; }
+    .privacy { margin:14px 0 0; padding:11px; border-radius:10px; background:#12201a; border:1px solid #1f3d2e; color:#a9d9bf; font-size:12px; }
+    footer { max-width:1500px; margin:0 auto; padding:0 22px 30px; color:var(--muted); font-size:12px; }
+    @media(max-width:1200px) { .layout { grid-template-columns:280px minmax(360px,1fr); } .right { grid-column:1/-1; position:static; max-height:none; } }
+    @media(max-width:780px) { .previewarea { height:auto; } #pageWrap { width:100%; } .top { padding:12px; flex-wrap:wrap; } .badge { display:none; } main { padding:14px 10px 30px; } .layout { display:block; } .panel { margin-bottom:14px; } .left { position:static; max-height:none; } .previewarea { min-height:320px; } }
+    /* Hell/Dunkel-Schalter */
+    .topright { display:flex; align-items:center; gap:10px; }
+    .theme-toggle { font-size:13px; color:var(--muted); background:transparent; border:1px solid var(--line2); border-radius:999px; padding:6px 12px; white-space:nowrap; }
+    .theme-toggle:hover { color:var(--ink); border-color:var(--accent); }
+    /* Heller Modus (Standard ist dunkel, siehe ../assets/theme.js) */
+    :root[data-theme="light"] {
+      color-scheme:light;
+      --bg:#f4f6fa; --panel:#ffffff; --panel2:#f7f9fc; --line:#dfe4ec; --line2:#c5cdd9;
+      --ink:#1a1f29; --muted:#5b6574; --accent:#2f6fd0; --accent-dark:#2f6fd0;
+      --red:#c93b3b; --green:#1f8a52; --amber:#9a6200;
+    }
+    :root[data-theme="light"] .top { background:#ffffff; }
+    :root[data-theme="light"] .mark { background:#1a1f29; color:#fff; border-color:#1a1f29; }
+    :root[data-theme="light"] .badge { background:#e6f6ed; color:#1d6b43; border-color:#b7e2c8; }
+    :root[data-theme="light"] .number { background:#e3ecfb; }
+    :root[data-theme="light"] input[type=file],:root[data-theme="light"] input[type=password],:root[data-theme="light"] input[type=number],
+    :root[data-theme="light"] input[type=text],:root[data-theme="light"] select,:root[data-theme="light"] textarea { background:#ffffff; }
+    :root[data-theme="light"] input[type=file]::file-selector-button { background:#e3ecfb; color:#1f4f9e; }
+    :root[data-theme="light"] .primary:hover:not(:disabled) { background:#2558a8; }
+    :root[data-theme="light"] .secondary { background:#eef3fb; color:#1f4f9e; border-color:#c4d3ea; }
+    :root[data-theme="light"] .toolbar { background:#f7f9fc; }
+    :root[data-theme="light"] .seg button.on { background:#2f6fd0; color:#fff; }
+    :root[data-theme="light"] .previewarea { background:#e9edf3; }
+    :root[data-theme="light"] #pageWrap { box-shadow:0 10px 30px rgba(20,30,50,.18); }
+    :root[data-theme="light"] .thumbs { background:#f7f9fc; }
+    :root[data-theme="light"] .thumb .ph { background:#e3e7ed; }
+    :root[data-theme="light"] .thumb .cnt { background:#f2b84b; }
+    :root[data-theme="light"] .status { background:#eaf1fd; border-color:#c4d6f5; color:#1f4f9e; }
+    :root[data-theme="light"] .status.error { background:#fdecec; border-color:#f3c2c2; color:#a3262c; }
+    :root[data-theme="light"] .status.success { background:#e6f6ed; border-color:#b7e2c8; color:#1d6b43; }
+    :root[data-theme="light"] .privacy { background:#e9f6ef; border-color:#bfe3cf; color:#1f6b45; }
+  </style>
+  <script src="../assets/theme.js"></script>
+  <script src="./vendor/pdf-lib.min.js" defer></script>
+  <script src="./vendor/jszip.min.js" defer></script>
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="back" href="../">← Alle Tools</a>
+      <div class="mark" aria-hidden="true">■</div>
+      <div><h1>PDFs lokal schwärzen</h1><p>Personenbezogene Daten in PDFs dauerhaft unkenntlich machen</p></div>
+    </div>
+    <div class="topright">
+      <div class="badge">🔒 Verarbeitung nur in diesem Browser</div>
+      <button type="button" class="theme-toggle" data-theme-toggle>☀ Hell</button>
+    </div>
+  </header>
+  <main>
+    <div class="layout">
+      <section class="panel left" aria-label="Dateien und Suche">
+        <div class="panelhead"><span class="number">1</span><h2>Dateien öffnen</h2></div>
+        <div class="body">
+          <div class="field"><label class="fieldlabel" for="files">PDF-Dateien</label><input id="files" type="file" accept=".pdf,application/pdf" multiple></div>
+          <div class="field"><label class="fieldlabel" for="password">Gemeinsames PDF-Kennwort</label><input id="password" type="password" autocomplete="off" spellcheck="false" placeholder="Bei ungeschützten PDFs leer lassen"><p class="hint">Wird nicht gespeichert und nach der Verarbeitung gelöscht.</p></div>
+          <button id="loadPreview" class="primary full" type="button">Dateien öffnen</button>
+          <p class="meta" id="fileCount">Noch keine Dateien ausgewählt</p>
+
+          <div class="divider"></div>
+          <label class="fieldlabel" for="terms">Suchbegriffe schwärzen</label>
+          <textarea id="terms" spellcheck="false" placeholder="Ein Begriff pro Zeile, z. B.&#10;Mia Beispiel&#10;Beispiel"></textarea>
+          <label class="check" style="margin-top:8px"><input id="wholeWords" type="checkbox" checked>Nur ganze Wörter</label>
+          <button id="search" class="secondary full" type="button" style="margin-top:10px" disabled>Fundstellen in allen Dateien markieren</button>
+          <p class="hint">Jede Fundstelle wird ein eigener Bereich, den du prüfen oder löschen kannst. Funktioniert nur bei PDFs mit echtem Text, nicht bei eingescannten Seiten. Die Begriffe werden nicht gespeichert.</p>
+
+          <div class="privacy">Die PDFs verlassen diesen Computer nicht: Sie werden nur im Arbeitsspeicher des Browsers verarbeitet; die Seite darf technisch keine Verbindung zu fremden Servern aufbauen. Die Originale bleiben unverändert.</div>
+        </div>
+      </section>
+
+      <section class="panel center" aria-label="Seiten durchblättern und markieren">
+        <div class="panelhead"><span class="number">2</span><h2>Durchblättern und markieren</h2></div>
+        <div class="navbar">
+          <div class="pager">
+            <button id="prevFile" class="secondary" type="button" title="Vorherige Datei" aria-label="Vorherige Datei" disabled>«</button>
+            <button id="prevPage" class="secondary" type="button" title="Vorherige Seite (←)" aria-label="Vorherige Seite" disabled>‹</button>
+            <div class="pos" id="pos"><strong>–</strong><small>&nbsp;</small></div>
+            <button id="nextPage" class="secondary" type="button" title="Nächste Seite (→)" aria-label="Nächste Seite" disabled>›</button>
+            <button id="nextFile" class="secondary" type="button" title="Nächste Datei" aria-label="Nächste Datei" disabled>»</button>
+          </div>
+          <button id="nextMarked" class="ghost" type="button" disabled>Nächste markierte Seite ⇥</button>
+        </div>
+        <div class="toolbar">
+          <span>Neuer Bereich gilt für</span>
+          <div class="seg" role="group" aria-label="Gültigkeit neuer Bereiche">
+            <button type="button" data-scope="alle" class="on">alle Dateien</button>
+            <button type="button" data-scope="seite">nur diese Seite</button>
+          </div>
+          <label class="smallrow">Füllung
+            <select id="defaultFill">
+              <option value="schwarz">Schwarz</option>
+              <option value="weiss">Weiß</option>
+              <option value="platzhalter">Platzhalter</option>
+            </select>
+          </label>
+          <label class="check"><input id="blackPreview" type="checkbox">Ergebnis ansehen</label>
+          <label class="check"><input id="fitWidth" type="checkbox">Volle Breite</label>
+        </div>
+        <div class="previewarea" id="previewArea"><div class="empty" id="empty"><div class="icon">▣</div>Wähle links deine PDFs aus und klicke auf „Dateien öffnen“. Danach kannst du durch alle Seiten aller Dateien blättern.</div><div id="pageWrap"><canvas id="pdfCanvas"></canvas><canvas id="overlayCanvas"></canvas></div></div>
+        <div class="thumbs" id="thumbs" aria-label="Seitenübersicht"></div>
+        <div class="previewfoot"><span>Rechteck ziehen = neuer Bereich · Klick auf Bereich = auswählen · <kbd>Entf</kbd> löscht · <kbd>←</kbd> <kbd>→</kbd> blättern</span><span>Durchgezogen: alle Dateien · gestrichelt: nur diese Seite</span></div>
+      </section>
+
+      <section class="panel right" aria-label="Bereiche und Ausgabe">
+        <div class="panelhead"><span class="number">3</span><h2>Bereiche prüfen und speichern</h2></div>
+        <div class="body">
+          <h3 style="margin-top:0">Für alle Dateien</h3>
+          <div class="regions" id="globalList"></div>
+          <div class="actions">
+            <button id="saveTemplate" class="ghost" type="button" disabled>Merken</button>
+            <button id="loadTemplate" class="ghost" type="button" disabled>Gemerkte laden</button>
+          </div>
+          <p class="hint">„Merken“ speichert nur Lage, Name und Füllung dieser Bereiche in diesem Browser – keine PDF-Inhalte.</p>
+          <h3>Nur auf dieser Seite</h3>
+          <div class="regions" id="localList"></div>
+          <p class="summary" id="localSummary"></p>
+          <div class="actions">
+            <button id="clearLocal" class="ghost" type="button" disabled>Alle Einzelbereiche löschen</button>
+            <button id="clearAll" class="ghost" type="button" disabled>Alles löschen</button>
+          </div>
+          <div class="divider"></div>
+          <div class="field"><label class="fieldlabel" for="dpi">Qualität der Ausgabe</label><div class="smallrow"><input id="dpi" type="number" min="100" max="300" step="50" value="200"><span>dpi</span></div><p class="hint">Höhere Werte ergeben größere Dateien.</p></div>
+          <button id="process" class="primary full" type="button" disabled>PDFs erstellen und ZIP herunterladen</button>
+          <div id="status" class="status" role="status" aria-live="polite">Bitte zuerst PDFs auswählen und öffnen.</div>
+          <div id="log" class="log" aria-live="polite"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>Alle Seiten werden als Bild neu aufgebaut. Dadurch bleibt unter Schwarz, Weiß oder Platzhalter kein Text erhalten, und Metadaten werden entfernt. Die Ergebnisse sind dafür nicht mehr durchsuchbar. Bitte jedes Ergebnis vor der Weitergabe ansehen. Verwendet PDF.js, pdf-lib und JSZip (Lizenzen in <code>vendor/licenses</code>).</footer>
+</body>
+</html>

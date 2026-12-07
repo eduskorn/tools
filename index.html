@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="data:,">
+  <title>Tools</title>
+  <link rel="stylesheet" href="assets/style.css">
+  <script src="assets/theme.js"></script>
+  <script src="tools.js" defer></script>
+  <script src="assets/kacheln.js" defer></script>
+</head>
+<body>
+  <header class="kopf">
+    <div class="kopfzeile">
+      <div class="marke"><b>⚒</b>EduSkorn · Tools</div>
+      <button type="button" class="theme-toggle" data-theme-toggle>☀ Hell</button>
+    </div>
+    <h1>Werkzeuge für den Schulalltag</h1>
+    <p>Kleine Helfer, die direkt im Browser laufen. Dateien werden nicht hochgeladen, sondern auf deinem Gerät verarbeitet.</p>
+  </header>
+  <main>
+    <div class="leiste"><span id="anzahl"></span></div>
+    <div class="kacheln" id="kacheln">
+      <noscript><p>Bitte JavaScript aktivieren, um die Tools anzuzeigen.</p></noscript>
+    </div>
+  </main>
+  <footer>EduSkorn · Tools</footer>
+</body>
+</html>
